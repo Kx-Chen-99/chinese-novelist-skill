@@ -37,13 +37,13 @@
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "updatedAt": "2026-04-12",
   "preferences": {
     "favoriteGenres": [],
-    "preferredProtagonist": "",
-    "preferredPerspective": "",
-    "preferredTone": "",
+    "preferredProtagonist": [],
+    "preferredPerspective": [],
+    "preferredTone": [],
     "typicalChapterCount": null,
     "styleReferences": [],
     "dislikes": [],
@@ -51,6 +51,8 @@
   }
 }
 ```
+
+读取时兼容 v1 的单值字符串，按单元素数组使用；后续保存时写入 v2 数组格式，保留已有历史与未知字段。具体规则见 [phase0-initialization.md](phase0-initialization.md)。
 
 ### 偏好更新规则
 
@@ -139,17 +141,17 @@
 
 ## 字数检查脚本
 
-使用 `{skillBaseDir}/scripts/check_chapter_wordcount.mjs` 检查章节字数（Node 脚本，零依赖）。`{skillBaseDir}` 指 SKILL.md 所在的 skill 安装根目录（如 `~/.agents/skills/chinese-novelist`）——脚本不在用户项目内，**必须用 skill 安装目录的绝对路径调用**，禁止写相对路径 `scripts/...`（那只存在于 skill 源码目录，用户项目解析不到）。
+使用 `{skillBaseDir}/scripts/writing/check_chapter_wordcount.mjs` 检查章节字数（Node 脚本，无需安装第三方依赖，统计规则与书房共用）。`{skillBaseDir}` 指 SKILL.md 所在的 skill 安装根目录（如 `~/.agents/skills/chinese-novelist`）——脚本不在用户项目内，**必须用 skill 安装目录的绝对路径调用**，禁止写相对路径 `scripts/...`（那只存在于 skill 源码目录，用户项目解析不到）。
 
 ```bash
 # 检查单个章节（--json 输出机读结果，含 word_count 与达标状态）
-node {skillBaseDir}/scripts/check_chapter_wordcount.mjs ./小说/[小说名称]/正文/第01章-[章节标题].md --json
+node "{skillBaseDir}/scripts/writing/check_chapter_wordcount.mjs" "./小说/[小说名称]/正文/第01章-[章节标题].md" --json
 
 # 检查所有章节（按章号数值排序，自动支持目录或目录下的 正文/ 子目录）
-node {skillBaseDir}/scripts/check_chapter_wordcount.mjs --all ./小说/[小说名称]/ --json
+node "{skillBaseDir}/scripts/writing/check_chapter_wordcount.mjs" --all "./小说/[小说名称]/" --json
 
 # 自定义最小字数与最大字数（如 12000 字爆款短篇区间 11500-12500，单文件短篇直接存放在小说名目录下）
-node {skillBaseDir}/scripts/check_chapter_wordcount.mjs ./小说/[小说名称]/[小说名称].md 11500 12500 --json
+node "{skillBaseDir}/scripts/writing/check_chapter_wordcount.mjs" "./小说/[小说名称]/[小说名称].md" 11500 12500 --json
 
 # 将论坛体 Markdown 渲染为小红书 3:4 (1125x1500) 高清图片（调整UI/色系时必先加 --first-only 预览1张，确认后再全量生成至对应小说文件夹下的 ./小说/[小说名称]/小红书图片/ 子文件夹内）
 node {skillBaseDir}/scripts/render_xhs_forum.js ./小说/[小说名称]/[小说名称].md --theme=warm-orange --first-only --with-cover
@@ -196,4 +198,3 @@ Agent 优先用 `--json` + 退出码判断结果：`results[].word_count` 可直
    - **冲突解决**：若合码过程中出现冲突，必须仔细比对原仓库更新与本地新增规则，手动解决所有冲突标记，保留双方有效内容并确保脚本语法与文档结构完整。
 3. **提交并推送到远程仓库**：
    - 将修改的文件（注意排除个人运行时生成的 `user-preferences.json` 等无需入库的临时文件）执行 `git add`、`git commit`，并推送至远程仓库：`git -C "{skillBaseDir}" push origin master`。
-
